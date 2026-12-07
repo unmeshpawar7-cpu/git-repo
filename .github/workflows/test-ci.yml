@@ -13,12 +13,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-        python-version: ['3.8', '3.9', '3.10', '3.11', '3.12']
-        exclude:
+        include:
           # ubuntu-latest only has Python 3.10+ builds.
-          - {os: ubuntu-latest, python-version: '3.8'}
-          - {os: ubuntu-latest, python-version: '3.9'}
+          - {os: ubuntu-latest, python-version: '3.10'}
+          - {os: ubuntu-latest, python-version: '3.11'}
+          - {os: ubuntu-latest, python-version: '3.12'}
+          # macOS runners are scarce, so only test the oldest and newest
+          # Python there.
+          - {os: macos-latest, python-version: '3.8'}
+          - {os: macos-latest, python-version: '3.12'}
     runs-on: ${{ matrix.os }}
 
     steps:
