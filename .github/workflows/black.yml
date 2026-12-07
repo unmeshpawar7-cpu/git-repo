@@ -14,3 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: psf/black@stable
+        with:
+          # Pin to the version run_tests uses.  Newer black releases change
+          # the style and would flag files that are formatted correctly.
+          version: "25.1.0"
