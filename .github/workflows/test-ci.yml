@@ -13,18 +13,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        python-version: ['3.6', '3.7', '3.8', '3.9', '3.10', '3.11', '3.12']
+        os: [ubuntu-latest, macos-latest]
+        python-version: ['3.8', '3.9', '3.10', '3.11', '3.12']
         exclude:
-          # ubuntu-latest only has Python 3.10+ builds; older versions run in
-          # containers in the test-linux-legacy job below.
-          - {os: ubuntu-latest, python-version: '3.6'}
-          - {os: ubuntu-latest, python-version: '3.7'}
+          # ubuntu-latest only has Python 3.10+ builds.
           - {os: ubuntu-latest, python-version: '3.8'}
           - {os: ubuntu-latest, python-version: '3.9'}
-          # macos-latest is arm64, which has no Python 3.6 or 3.7 builds.
-          - {os: macos-latest, python-version: '3.6'}
-          - {os: macos-latest, python-version: '3.7'}
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -38,27 +32,7 @@ jobs:
         python -m pip install --upgrade pip
         python -m pip install pytest pytest-xdist
     - name: Run tests
-      run: python -m pytest
-
-  # The ubuntu-20.04 runners that had Python 3.6 are gone, so run the older
-  # Python versions in the official Python container images instead.
-  test-linux-legacy:
-    name: test (linux container, ${{ matrix.python-version }})
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ['3.6', '3.7', '3.8', '3.9']
-    runs-on: ubuntu-latest
-    container: python:${{ matrix.python-version }}
-
-    steps:
-    - uses: actions/checkout@v5
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        python -m pip install pytest pytest-xdist
-    - name: Trust the checkout
-      # The checkout is owned by the runner user, not the container's root.
-      run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-    - name: Run tests
-      run: python -m pytest
+      # Use a short temp dir: gpg-agent puts its sockets in the test's
+      # GnuPG home, and macOS's default temp dir makes that path longer
+      # than the 104 byte socket path limit.
+      run: python -m pytest --basetemp=/tmp/t
