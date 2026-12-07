@@ -15,6 +15,7 @@
 """Unittests for the status subcmd."""
 
 import contextlib
+import errno
 import io
 import os
 from pathlib import Path
@@ -555,7 +556,13 @@ def test_status_non_utf8_path(
     project_path = next(iter(manifest.paths.keys()))
     project_worktree = topdir / project_path
     bad_path = project_worktree / os.fsdecode(b"bad-\xff-name")
-    bad_path.write_bytes(b"content")
+    try:
+        bad_path.write_bytes(b"content")
+    except OSError as e:
+        # Some filesystems (e.g. APFS on macOS) reject non-UTF-8 names.
+        if e.errno == errno.EILSEQ:
+            pytest.skip("filesystem does not allow non-UTF-8 file names")
+        raise
 
     with contextlib.redirect_stdout(io.StringIO()) as stdout:
         _run_status(manifest, [])
